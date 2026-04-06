@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Schedule Table Creator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #191c27;
+    --card: #1e2130;
+    --border: #2d3148;
+    --accent: #5b8cff;
+    --accent2: #ff6b6b;
+    --accent3: #43e8a0;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --input-bg: #12141e;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(91,140,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 80% 80%, rgba(67,232,160,0.06) 0%, transparent 55%);
+  }
+
+  .app { max-width: 1020px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  header p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+  }
+
+  .step-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 0.75rem;
+  }
+
+  .step-card h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+  }
+
+  .row-input-group {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+    min-width: 90px;
+  }
+
+  label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  input[type="number"],
+  input[type="date"],
+  input[type="text"],
+  input[type="time"] {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.58rem 0.7rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(91,140,255,0.15);
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.6) sepia(1) saturate(3) hue-rotate(200deg);
+    cursor: pointer;
+  }
+
+  /* Two time pickers side by side */
+  .time-pair {
+    display: flex;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .time-pair input[type="time"] {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.78rem;
+    padding: 0.58rem 0.3rem;
+  }
+
+  .time-sep {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .btn {
+    padding: 0.65rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #7aa3ff; transform: translateY(-1px); }
+
+  .btn-success { background: var(--accent3); color: #0f1117; }
+  .btn-success:hover { background: #6cf5be; transform: translateY(-1px); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+    padding: 0.4rem 0.75rem;
+    font-size: 0.78rem;
+  }
+  .btn-danger:hover { background: rgba(255,107,107,0.1); }
+
+  .rows-section { display: none; }
+
+  .row-form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1rem;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .row-form-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.9rem;
+  }
+
+  .row-num-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent3);
+    background: rgba(67,232,160,0.1);
+    border: 1px solid rgba(67,232,160,0.25);
+    border-radius: 6px;
+    padding: 0.2rem 0.6rem;
+    letter-spacing: 1px;
+  }
+
+  /* 6 columns: fromDate | toDate | time | subject | venue | rolls */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.5fr 1.6fr 1.1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  @media (max-width: 750px) {
+    .form-grid { grid-template-columns: 1fr 1fr 1fr; }
+    header h1 { font-size: 1.4rem; }
+  }
+  @media (max-width: 480px) {
+    .form-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .header-row-card {
+    background: rgba(91,140,255,0.07);
+    border: 1px solid rgba(91,140,255,0.2);
+    border-radius: 10px;
+    padding: 0.7rem 1.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .header-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.5fr 1.6fr 1.1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  .header-col {
+    font-size: 0.68rem;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+
+  .action-bar {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .table-section { display: none; margin-top: 2rem; }
+
+  .table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .table-toolbar h3 { font-size: 1rem; font-weight: 700; }
+  .copy-btn-wrap { display: flex; gap: 0.6rem; align-items: center; }
+
+  .table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  table { border-collapse: collapse; width: 100%; }
+
+  thead tr { background: rgba(91,140,255,0.12); }
+
+  thead th {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  tbody td {
+    padding: 0.82rem 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.81rem;
+    color: var(--text);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  thead th:first-child, tbody td:first-child {
+    color: var(--muted);
+    width: 40px;
+    text-align: center;
+  }
+
+  .copied-toast {
+    display: none;
+    background: var(--accent3);
+    color: #0f1117;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  @keyframes fadeToast {
+    0%   { opacity: 1; }
+    70%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Exam Schedule <span>Table Creator</span></h1>
+    <p>// build · fill · copy → paste anywhere</p>
+  </header>
+
+  <!-- STEP 1 -->
+  <div class="step-card" id="step1">
+    <div class="step-label">Step 01</div>
+    <h2>How many exam entries do you need?</h2>
+    <div class="row-input-group">
+      <div class="field-wrap" style="max-width:180px">
+        <label>Number of Rows</label>
+        <input type="number" id="rowCount" min="1" max="50" placeholder="e.g. 5" value="">
+      </div>
+      <button class="btn btn-primary" onclick="buildForm()">Build Form →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step-card rows-section" id="step2">
+    <div class="step-label">Step 02</div>
+    <h2>Fill in exam details for each row</h2>
+    <p style="font-size:0.78rem;color:var(--muted);margin-bottom:1.25rem;font-family:'IBM Plex Mono',monospace;">
+      Total rows in table = your input + 1 (header row)
+    </p>
+
+    <div class="header-row-card">
+      <div class="header-row-grid">
+        <div class="header-col">From Date</div>
+        <div class="header-col">To Date</div>
+        <div class="header-col">Time</div>
+        <div class="header-col">Subject Name</div>
+        <div class="header-col">Venue</div>
+        <div class="header-col">Roll Nums</div>
+      </div>
+    </div>
+
+    <div id="rowForms"></div>
+
+    <div class="action-bar">
+      <button class="btn btn-danger" onclick="resetAll()">↺ Reset</button>
+      <button class="btn btn-success" onclick="generateTable()">Generate Table ✦</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="table-section" id="step3">
+    <hr class="divider">
+    <div class="table-toolbar">
+      <h3>📋 Generated Exam Schedule</h3>
+      <div class="copy-btn-wrap">
+        <button class="btn btn-primary" onclick="copyAsText()">Copy as Text</button>
+        <button class="btn btn-success" onclick="copyAsHTML()">Copy as HTML</button>
+        <span class="copied-toast" id="toast">Copied!</span>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table id="outputTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>From Date</th>
+            <th>To Date</th>
+            <th>Time</th>
+            <th>Subject Name</th>
+            <th>Venue</th>
+            <th>Roll Nums</th>
+          </tr>
+        </thead>
+        <tbody id="outputBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let numRows = 0;
+
+  function buildForm() {
+    const val = parseInt(document.getElementById('rowCount').value);
+    if (!val || val < 1) {
+      alert('Please enter a valid number of rows (minimum 1).');
+      return;
+    }
+    numRows = val;
+    const container = document.getElementById('rowForms');
+    container.innerHTML = '';
+
+    for (let i = 1; i <= numRows; i++) {
+      container.insertAdjacentHTML('beforeend', `
+        <div class="row-form-card" id="rowCard${i}">
+          <div class="row-form-header">
+            <span class="row-num-badge">ROW ${i} of ${numRows}</span>
+          </div>
+          <div class="form-grid">
+            <div class="field-wrap">
+              <label>From Date</label>
+              <input type="date" id="fromDate${i}">
+            </div>
+            <div class="field-wrap">
+              <label>To Date</label>
+              <input type="date" id="toDate${i}">
+            </div>
+            <div class="field-wrap">
+              <label>Time (Start – End)</label>
+              <div class="time-pair">
+                <input type="time" id="timeFrom${i}" title="Start time">
+                <span class="time-sep">–</span>
+                <input type="time" id="timeTo${i}" title="End time">
+              </div>
+            </div>
+            <div class="field-wrap">
+              <label>Subject Name</label>
+              <input type="text" id="subject${i}" placeholder="e.g. Mathematics">
+            </div>
+            <div class="field-wrap">
+              <label>Venue</label>
+              <input type="text" id="venue${i}" placeholder="e.g. Hall A">
+            </div>
+            <div class="field-wrap">
+              <label>Roll Nums</label>
+              <input type="text" id="rolls${i}" placeholder="e.g. 101-150">
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    document.getElementById('step2').style.display = 'block';
+    document.getElementById('step2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('step3').style.display = 'none';
+  }
+
+  function formatDate(val) {
+    if (!val) return '—';
+    const [y, m, d] = val.split('-');
+    const dateObj = new Date(+y, +m - 1, +d);
+    const dayName = dateObj.toLocaleDateString('en-GB', { weekday: 'short' });
+    const monName = dateObj.toLocaleDateString('en-GB', { month: 'short' });
+    return `${dayName}. ${String(+d).padStart(2,'0')}-${monName}-${y}`;
+  }
+
+  function formatTime(val) {
+    if (!val) return '';
+    const [h, m] = val.split(':');
+    const hour = parseInt(h);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const h12  = hour % 12 || 12;
+    return `${String(h12).padStart(2,'0')}:${m} ${ampm}`;
+  }
+
+  function formatTimeRange(from, to) {
+    const f = formatTime(from);
+    const t = formatTime(to);
+    if (!f && !t) return '—';
+    if (!t) return f;
+    if (!f) return t;
+    return `${f} – ${t}`;
+  }
+
+  function generateTable() {
+    const tbody = document.getElementById('outputBody');
+    tbody.innerHTML = '';
+
+    for (let i = 1; i <= numRows; i++) {
+      const from     = document.getElementById(`fromDate${i}`).value;
+      const to       = document.getElementById(`toDate${i}`).value;
+      const timeFrom = document.getElementById(`timeFrom${i}`).value;
+      const timeTo   = document.getElementById(`timeTo${i}`).value;
+      const subject  = document.getElementById(`subject${i}`).value.trim() || '—';
+      const venue    = document.getElementById(`venue${i}`).value.trim()   || '—';
+      const rolls    = document.getElementById(`rolls${i}`).value.trim()   || '—';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i}</td>
+        <td>${formatDate(from)}</td>
+        <td>${formatDate(to)}</td>
+        <td>${formatTimeRange(timeFrom, timeTo)}</td>
+        <td>${subject}</td>
+        <td>${venue}</td>
+        <td>${rolls}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    document.getElementById('step3').style.display = 'block';
+    document.getElementById('step3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'inline-block';
+    t.style.animation = 'none';
+    void t.offsetWidth;
+    t.style.animation = 'fadeToast 2s forwards';
+    setTimeout(() => t.style.display = 'none', 2100);
+  }
+
+  function copyAsText() {
+    const headers = ['#', 'From Date', 'To Date', 'Time', 'Subject Name', 'Venue', 'Roll Nums'];
+    const rows = [headers.join('\t')];
+    const tbody = document.getElementById('outputBody');
+    for (const tr of tbody.rows) {
+      rows.push(Array.from(tr.cells).map(td => td.textContent.trim()).join('\t'));
+    }
+    navigator.clipboard.writeText(rows.join('\n')).then(() => showToast('Copied as Text!'));
+  }
+
+  function copyAsHTML() {
+    const table = document.getElementById('outputTable');
+    const html = `<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:sans-serif;font-size:13px;">${table.innerHTML}</table>`;
+    const blob = new Blob([html], { type: 'text/html' });
+    const headers = ['#', 'From Date', 'To Date', 'Time', 'Subject Name', 'Venue', 'Roll Nums'];
+    const rows = [headers.join('\t')];
+    const tbody = document.getElementById('outputBody');
+    for (const tr of tbody.rows) {
+      rows.push(Array.from(tr.cells).map(td => td.textContent.trim()).join('\t'));
+    }
+    const plainBlob = new Blob([rows.join('\n')], { type: 'text/plain' });
+    const clipItem = new ClipboardItem({ 'text/html': blob, 'text/plain': plainBlob });
+    navigator.clipboard.write([clipItem]).then(() => showToast('Copied as HTML!'));
+  }
+
+  function resetAll() {
+    document.getElementById('rowCount').value = '';
+    document.getElementById('rowForms').innerHTML = '';
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step3').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
